@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Vision – Blind Assist</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f0f4f8;
+    --surface:   #ffffff;
+    --surface2:  #f8fafc;
+    --border:    #dde3ec;
+    --accent:    #2563eb;
+    --accent-lt: #eff6ff;
+    --green:     #16a34a;
+    --green-lt:  #f0fdf4;
+    --orange:    #ea580c;
+    --orange-lt: #fff7ed;
+    --red:       #dc2626;
+    --text:      #1e293b;
+    --text-mid:  #475569;
+    --text-dim:  #94a3b8;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Inter', sans-serif;
+    --radius:    14px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow:    0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 40px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 40px;
+    background-image:
+      radial-gradient(ellipse 70% 40% at 50% -5%, rgba(37,99,235,0.06) 0%, transparent 65%);
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.30);
+  }
+  header h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  header p  { font-size: 0.8rem; color: var(--text-mid); margin-top: 2px; }
+
+  /* ── Two-column layout ── */
+  .main-grid {
+    width: 100%; max-width: 900px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 660px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .2s;
+  }
+  .card:hover { box-shadow: var(--shadow); }
+
+  .card-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* ── Upload box ── */
+  .upload-box {
+    width: 100%; aspect-ratio: 1;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; overflow: hidden;
+    transition: border-color .25s, background .25s;
+    background: var(--surface2);
+  }
+  .upload-box:hover {
+    border-color: var(--accent);
+    background: var(--accent-lt);
+  }
+  .upload-box .hint {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--text-dim); font-size: 0.85rem; pointer-events: none;
+    text-align: center; line-height: 1.5;
+  }
+  .upload-box .hint span { font-size: 2.2rem; }
+  .upload-preview {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover; display: none;
+  }
+
+  /* ── Buttons ── */
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .18s;
+    letter-spacing: 0.2px;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.28);
+  }
+  .btn-primary:hover { background: #1d4ed8; box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
+
+  .btn-secondary {
+    background: var(--orange);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(234,88,12,0.22);
+  }
+  .btn-secondary:hover { background: #c2410c; }
+
+  .btn-danger {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(220,38,38,0.22);
+  }
+  .btn-danger:hover { background: #b91c1c; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--text-mid);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+
+  /* ── Hidden utility (FIX: was missing → caused error) ── */
+  .hidden { display: none !important; }
+
+  /* ── Live camera section (full width) ── */
+  .camera-section {
+    grid-column: 1 / -1;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .camera-section.active { display: flex; }
+
+  .camera-wrapper {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #1e293b;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  #liveVideo {
+    width: 100%;
+    display: block;
+  }
+
+  /* ── Live detection overlay panel ── */
+  #liveDetectionPanel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 80px;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .pulse-dot {
+    width: 9px; height: 9px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.3s infinite;
+    flex-shrink: 0;
+    display: none;
+  }
+  .pulse-dot.active { display: block; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* Detection tags */
+  #detectionTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 32px;
+    align-items: center;
+  }
+  .det-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-lt);
+    border: 1px solid rgba(37,99,235,0.25);
+    border-radius: 20px;
+    padding: 5px 13px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    animation: tagIn .2s ease;
+    font-weight: 500;
+  }
+  @keyframes tagIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .det-tag .conf {
+    font-size: 0.72rem;
+    color: var(--green);
+    font-weight: 600;
+  }
+  #noDetectionMsg {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    font-style: italic;
+    display: none;
+  }
+
+  /* ── Voice status bar ── */
+  #voiceBar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    background: var(--green-lt);
+    border: 1px solid rgba(22,163,74,0.25);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--green);
+    min-height: 44px;
+    font-family: var(--mono);
+    font-weight: 500;
+    transition: opacity .3s;
+    opacity: 0;
+  }
+  #voiceBar.visible { opacity: 1; }
+  #voiceBar .icon { font-size: 1.1rem; flex-shrink: 0; }
+  #voiceText { flex: 1; }
+
+  /* ── Result ── */
+  #result {
+    font-size: 0.87rem;
+    color: var(--green);
+    font-family: var(--mono);
+    font-weight: 500;
+    min-height: 20px;
+    background: var(--green-lt);
+    border: 1px solid rgba(22,163,74,0.2);
+    border-radius: 8px;
+    padding: 11px 14px;
+    display: none;
+    line-height: 1.6;
+  }
+  #result.visible { display: block; }
+
+  /* ── History table ── */
+  .history-wrap {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .history-wrap h3 {
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    font-size: 0.69rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-dim); font-weight: 600;
+    background: var(--surface2);
+  }
+  td img { border-radius: 6px; }
+  tr:hover td { background: var(--surface2); }
+  td { color: var(--text-mid); }
+
+  input[type="file"] { display: none; }
+
+  /* ── Camera description text ── */
+  .cam-description {
+    font-size: .84rem;
+    color: var(--text-mid);
+    line-height: 1.7;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">👁</div>
+  <div>
+    <h1>AI Vision System</h1>
+    <p>Real-time object detection with voice feedback for blind assistance</p>
+  </div>
+</header>
+
+<div class="main-grid">
+
+  <!-- ── Upload card ── -->
+  <div class="card">
+    <div class="card-title">Image Analysis</div>
+
+    <div class="upload-box" onclick="document.getElementById('imageInput').click()">
+      <div class="hint"><span>📷</span>Click to upload an image</div>
+      <img id="previewImage" class="upload-preview">
+    </div>
+    <input type="file" id="imageInput" accept="image/*" onchange="previewImage()">
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="processImage()">Analyse Image</button>
+      <button class="btn-ghost"   onclick="downloadLog()">Download Log</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <!-- ── Camera control card ── -->
+  <div class="card">
+    <div class="card-title">Live Camera</div>
+
+    <p class="cam-description">
+      Opens your webcam with real-time YOLO detection. Detected objects are displayed
+      as tags below and announced aloud — designed for blind users.
+    </p>
+
+    <div class="btn-row">
+      <button class="btn-secondary" id="openCamBtn" onclick="openCamera()">▶ Open Camera</button>
+      <button class="btn-danger hidden" id="closeCamBtn" onclick="closeCamera()">✕ Close</button>
+    </div>
+
+    <!-- Voice status bar -->
+    <div id="voiceBar">
+      <span class="icon">🔊</span>
+      <span id="voiceText">Listening…</span>
+    </div>
+  </div>
+
+  <!-- ── Full-width live detection panel ── -->
+  <div class="camera-section" id="cameraSection">
+    <div class="camera-wrapper">
+      <img id="liveVideo" alt="Live camera feed">
+    </div>
+
+    <div id="liveDetectionPanel">
+      <div class="panel-header">
+        <div class="pulse-dot" id="pulseDot"></div>
+        <span>Live Detections</span>
+      </div>
+      <div id="detectionTags"></div>
+      <div id="noDetectionMsg">No objects detected yet…</div>
+    </div>
+  </div>
+
+  <!-- ── History ── -->
+  <div class="history-wrap">
+    <h3>Prediction History</h3>
+    <table id="historyTable">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Detected Objects</th>
+          <th>MobileNet Prediction</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</div><!-- /main-grid -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────────────────────────
+let currentPreviewImage   = "";
+let cameraPollingInterval = null;
+let lastSpeakTime         = 0;
+let lastSpokenText        = "";
+
+const POLL_MS     = 2000;   // poll every 2 seconds
+const COOLDOWN_MS = 6000;   // minimum gap between identical announcements
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Speech helper
+// ─────────────────────────────────────────────────────────────────────────────
+function speak(text) {
+  if (!text) return;
+  window.speechSynthesis.cancel();
+  const u  = new SpeechSynthesisUtterance(text);
+  u.lang   = "en-US";
+  u.rate   = 0.92;
+  u.pitch  = 1.0;
+  u.volume = 1.0;
+  window.speechSynthesis.speak(u);
+
+  // Update voice bar
+  const bar = document.getElementById("voiceBar");
+  document.getElementById("voiceText").textContent = text;
+  bar.classList.add("visible");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Image upload preview
+// ─────────────────────────────────────────────────────────────────────────────
+function previewImage() {
+  const file = document.getElementById("imageInput").files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    currentPreviewImage = e.target.result;
+    const img           = document.getElementById("previewImage");
+    img.src             = currentPreviewImage;
+    img.style.display   = "block";
+    document.querySelector(".upload-box .hint").style.display = "none";
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Submit image for prediction
+// ─────────────────────────────────────────────────────────────────────────────
+function processImage() {
+  const file = document.getElementById("imageInput").files[0];
+  if (!file) { alert("Please upload an image first."); return; }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const resultEl = document.getElementById("result");
+  resultEl.textContent = "Analysing…";
+  resultEl.classList.add("visible");
+
+  fetch("/predict", { method: "POST", body: formData })
+    .then(r => r.json())
+    .then(data => {
+      resultEl.textContent = data.message;
+      speak(data.message);
+
+      // Add to history table
+      const tbody  = document.querySelector("#historyTable tbody");
+      const row    = tbody.insertRow(0);  // newest first
+      const c0     = row.insertCell(0);
+      const c1     = row.insertCell(1);
+      const c2     = row.insertCell(2);
+
+      const img    = document.createElement("img");
+      img.src      = currentPreviewImage;
+      img.width    = 72;
+      c0.appendChild(img);
+      c1.textContent = data.detected_objects;
+      c2.textContent = data.mobilenet_top_prediction;
+
+      // Reset upload UI
+      const previewImg   = document.getElementById("previewImage");
+      previewImg.style.display = "none";
+      previewImg.src     = "";
+      document.querySelector(".upload-box .hint").style.display = "flex";
+      document.getElementById("imageInput").value = "";
+      currentPreviewImage = "";
+    })
+    .catch(() => { resultEl.textContent = "Error – could not connect to server."; });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Live detection tag rendering
+// ─────────────────────────────────────────────────────────────────────────────
+function renderDetectionTags(detections) {
+  const container  = document.getElementById("detectionTags");
+  const noMsg      = document.getElementById("noDetectionMsg");
+  const pulseDot   = document.getElementById("pulseDot");
+
+  if (!detections || detections.length === 0) {
+    container.innerHTML  = "";
+    noMsg.style.display  = "block";
+    pulseDot.classList.remove("active");
+    return;
+  }
+
+  noMsg.style.display = "none";
+  pulseDot.classList.add("active");
+
+  // Group by label — keep highest confidence
+  const grouped = {};
+  for (const d of detections) {
+    if (!grouped[d.label] || d.confidence > grouped[d.label])
+      grouped[d.label] = d.confidence;
+  }
+
+  // Only re-render if tags changed (avoids flicker)
+  const newHTML = Object.entries(grouped)
+    .sort((a, b) => b[1] - a[1])   // sort by confidence descending
+    .map(([label, conf]) =>
+      `<span class="det-tag">
+         ${label} <span class="conf">${conf}%</span>
+       </span>`
+    ).join("");
+
+  if (container.innerHTML !== newHTML) container.innerHTML = newHTML;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Camera voice polling
+// ─────────────────────────────────────────────────────────────────────────────
+function startCameraVoicePolling() {
+  lastSpeakTime   = 0;
+  lastSpokenText  = "";
+
+  cameraPollingInterval = setInterval(async () => {
+    try {
+      const res        = await fetch("/camera_detections");
+      if (!res.ok) return;
+      const detections = await res.json();
+
+      // ── Render tags regardless ──────────────────────────────────────────
+      renderDetectionTags(detections);
+
+      if (!detections || detections.length === 0) return;
+
+      // ── Build grouped map ───────────────────────────────────────────────
+      const grouped = {};
+      for (const d of detections) {
+        if (!grouped[d.label] || d.confidence > grouped[d.label])
+          grouped[d.label] = d.confidence;
+      }
+
+      // ── Build speech text ───────────────────────────────────────────────
+      const parts       = Object.entries(grouped)
+        .sort((a, b) => b[1] - a[1])
+        .map(([label, conf]) => `${label} at ${Math.round(conf)} percent`);
+      const speechText  = "I can see: " + parts.join(", ");
+
+      const now         = Date.now();
+      const changed     = speechText !== lastSpokenText;
+      const cooldownOK  = (now - lastSpeakTime) >= COOLDOWN_MS;
+
+      if (changed || cooldownOK) {
+        speak(speechText);
+        lastSpokenText = speechText;
+        lastSpeakTime  = now;
+      }
+
+    } catch (err) {
+      // Server not ready – stay silent
+    }
+  }, POLL_MS);
+}
+
+function stopCameraVoicePolling() {
+  if (cameraPollingInterval) {
+    clearInterval(cameraPollingInterval);
+    cameraPollingInterval = null;
+  }
+  window.speechSynthesis.cancel();
+  document.getElementById("detectionTags").innerHTML = "";
+  document.getElementById("noDetectionMsg").style.display = "none";
+  document.getElementById("pulseDot").classList.remove("active");
+  document.getElementById("voiceBar").classList.remove("visible");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open / close camera
+// ─────────────────────────────────────────────────────────────────────────────
+function openCamera() {
+  document.getElementById("cameraSection").classList.add("active");
+  document.getElementById("liveVideo").src = "/video_feed";
+  document.getElementById("openCamBtn").classList.add("hidden");
+  document.getElementById("closeCamBtn").classList.remove("hidden");
+  speak("Camera is now open. Starting live detection.");
+  startCameraVoicePolling();
+}
+
+function closeCamera() {
+  stopCameraVoicePolling();
+  document.getElementById("liveVideo").src = "";
+  document.getElementById("cameraSection").classList.remove("active");
+  document.getElementById("openCamBtn").classList.remove("hidden");
+  document.getElementById("closeCamBtn").classList.add("hidden");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Download log
+// ─────────────────────────────────────────────────────────────────────────────
+function downloadLog() { window.location.href = "/download_log"; }
+
+</script>
+</body>
+</html>
