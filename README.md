@@ -22,4 +22,4 @@ This project is an AI-powered application that performs **image recognition** an
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Sundhar1710/AI-Image-Recognition-Speech.git
+   git clone https://github.com/MSRAM-04/image_recognition_and_classification.git
